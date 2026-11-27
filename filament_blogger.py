@@ -448,6 +448,7 @@ def generate_article_with_llm(item):
     clean_title = title
     clean_title = title
     price = item.get("itemPrice", "")
+    caption = item.get("itemCaption", "")
     affiliate_id = os.environ.get("RAKUTEN_AFFILIATE_ID")
     url = get_rakuten_affiliate_url(item, affiliate_id)
     
