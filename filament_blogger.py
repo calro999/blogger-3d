@@ -250,7 +250,7 @@ def extract_image_url(item):
         elif raw_url.startswith("http://"):
             raw_url = "https://" + raw_url[7:]
         if "_ex=" in raw_url:
-            raw_url = re.sub(r'_ex=[0-9]+x[0-9]+', '_ex=500x500', raw_url)
+            raw_url = re.sub(r'_ex=[0-9]+x[0-9]+', '_ex=800x800', raw_url)
     return raw_url
 
 def sanitize_llm_output(content, valid_affiliate_url):
@@ -262,7 +262,7 @@ def sanitize_llm_output(content, valid_affiliate_url):
         found_url = match.group(0)
         # 楽天画像ドメインや画像拡張子はアフィリエイトURLに書き換えない（画像の破損防止）
         if any(dom in found_url for dom in ["thumbnail.image.rakuten.co.jp", "image.rakuten.co.jp", "tshop.r10s.jp"]):
-            return found_url
+            return re.sub(r"_ex=[0-9]+x[0-9]+", "_ex=800x800", found_url)
         if any(found_url.lower().endswith(ext) for ext in [".jpg", ".jpeg", ".png", ".webp", ".gif"]):
             return found_url
         if "room.rakuten.co.jp" in found_url or "hb.afl.rakuten.co.jp" in found_url or ("rakuten.co.jp" in found_url and "affiliateId" in found_url):
@@ -454,21 +454,7 @@ def generate_article_with_llm(item):
     affiliate_id = os.environ.get("RAKUTEN_AFFILIATE_ID")
     url = get_rakuten_affiliate_url(item, affiliate_id)
     
-    image_url = ""
-    for key in ["mediumImageUrls", "smallImageUrls"]:
-        imgs = item.get(key, [])
-        if imgs and isinstance(imgs, list):
-            first = imgs[0]
-            if isinstance(first, dict):
-                url_candidate = first.get("imageUrl", "") or first.get("url", "")
-                if url_candidate:
-                    image_url = url_candidate
-                    break
-            elif isinstance(first, str):
-                image_url = first
-                break
-    if not image_url:
-        image_url = item.get("imageUrl", "")
+    image_url = extract_image_url(item)
 
     buy_button_html = f'<div style="text-align: center; margin: 24px 0;"><a href="{url}" target="_blank" rel="noopener noreferrer" style="display:inline-block; padding: 15px 30px; background: linear-gradient(135deg, #e60012 0%, #b8000e 100%); color: #ffffff; font-weight: bold; font-size: 16px; border-radius: 50px; text-decoration: none; box-shadow: 0 4px 12px rgba(230,0,18,0.25);">💊 楽天市場でフルコンプ在庫・予約状況を見る</a></div>'
 
@@ -506,7 +492,7 @@ def generate_article_with_llm(item):
 2. 本文HTML（html）:
    - 全体を `<div class="article-content" style="line-height: 1.85; color: #2d3748; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">` で囲む。
    - 書き出しから自然な語り口で入り、「街のガチャコーナーを探し回っても見つからない」「お目当てが出るまで回したら同じものばかり3連発…」といったカプセルトイあるあるや、作品・シリーズへの愛着から自然に話を広げること。
-   - 商品画像表示: {f'<div style="text-align: center; margin: 24px 0;"><img src="{image_url}" alt="{title}" style="max-width: 100%; height: auto; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,0.08);"></div>' if image_url else ""}
+   - 商品画像表示: {f'<div style="text-align: center; margin: 24px 0;"><img src="{image_url}" alt="{title}" style="width: 100%; max-width: 560px; height: auto; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.10);"></div>' if image_url else ""}
    - 商品説明（ラインナップ情報や仕様）から読み取れる具体的なモチーフ・キャラクター・造形のポイントを掘り下げ、全種並べてデスクや棚に飾ったときの楽しさをリアルに描写する。適宜 `<h3>` 小見出しや `<ul><li>` を使うが、毎回同じ見出し構成の使い回しはしないこと。
    - 確定価格（〇〇円）を本文で言い切らず、「現在の在庫状況や予約枠、送料・ポイント還元を含めた最新条件はショップページでチェックしてみてください」と自然にボタンへ繋ぐこと。
    - 購入ボタンHTMLを記事中盤または終盤に必ず1〜2回そのまま挿入: {buy_button_html}
