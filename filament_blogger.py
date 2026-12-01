@@ -156,67 +156,47 @@ def click_physical(page, selector):
 
 def clean_rakuten_item_name(name):
     """
-    楽天の長文SEOキーワード、クーポン、宣伝文句、容量表記を完全消去し、
-    読者が一目で理解できる自然で洗練された商品名（12〜20文字程度）へクレンジング
+    楽天の長文SEOキーワード、クーポン、発送表記を除去し、
+    キャラ名・シリーズ名・全種/BOX表記を残した自然な商品名へ整形
     """
     if not name:
-        return "実力派メンズケアアイテム"
-        
+        return "カプセルトイ全種セット"
+
     cleaned = name
-    # 括弧とその中身を全除去（【楽天1位】、【送料無料】、【SPF50+】など）
-    cleaned = re.sub(r'【[^】]*】', ' ', cleaned)
-    cleaned = re.sub(r'\[[^\]]*\]', ' ', cleaned)
-    cleaned = re.sub(r'（[^）]*）', ' ', cleaned)
-    cleaned = re.sub(r'\([^\)]*\)', ' ', cleaned)
-    cleaned = re.sub(r'「[^」]*」', ' ', cleaned)
-    cleaned = re.sub(r'『[^』]*』', ' ', cleaned)
-    
-    # 楽天の常套句・スペック・宣伝文句を徹底消去
+    # 予約・送料無料・ポイントなどの角括弧ノイズを除去（ただしキャラ名入りは中身を残す）
+    def strip_bracket(m):
+        inner = m.group(1)
+        if any(k in inner for k in ["送料無料", "予約", "即納", "メール便", "ネコポス", "ポイント", "クーポン", "楽天", "コンプリート", "フルコンプ", "未開封", "新品", "在庫"]):
+            return " "
+        return f" {inner} "
+
+    cleaned = re.sub(r'【([^】]*)】', strip_bracket, cleaned)
+    cleaned = re.sub(r'\[([^\]]*)\]', strip_bracket, cleaned)
+    cleaned = re.sub(r'（([^）]*)）', r' \1 ', cleaned)
+    cleaned = re.sub(r'\(([^\)]*)\)', r' \1 ', cleaned)
+
     noise_patterns = [
         r'クーポン(?:で|\s*利用で|\s*配布中|\s*対象)?\s*[0-9,]+円?(?:OFF|off)?',
-        r'P[0-9]+倍', r'ポイント[0-9]+倍', r'送料無料', r'即納', r'あす楽',
+        r'P[0-9]+倍', r'ポイント[0-9]+倍', r'送料無料', r'即納', r'あす楽(?:対応)?',
         r'マラソン(?:限定)?', r'スーパーセール', r'お買い物マラソン',
         r'楽天(?:1位|ランキング1位|デイリー1位)',
         r'[0-9]+%OFF', r'[0-9]+％OFF', r'★[0-9\.]+★?',
-        r'レビュー(?:特典|プレゼント|高評価)', r'公式(?:店|ショップ)?',
-        r'医薬部外品', r'正規品', r'日本製', r'国内製造', r'男女兼用', r'レディース',
-        r'ギフト', r'プレゼント', r'贈り物', r'父の日', r'母の日', r'バレンタイン',
-        r'お試し', r'サンプル', r'詰替(?:え|用)?', r'大容量', r'限定',
-        r'SPF\s*[0-9]+\+*', r'PA\s*\++',
-        r'ウォータープルーフ', r'ノンケミカル', r'ノンシリコン', r'オーガニック'
+        r'\d{4}年?\d{1,2}月(?:予約|発売予定|入荷予定|発売)?',
+        r'(?:上旬|中旬|下旬|末頃)?(?:予約|発売予定|入荷次第発送)',
+        r'メール便', r'定形外', r'ネコポス', r'追跡あり', r'カプセル無し', r'内袋未開封',
+        r'ミニブック付き', r'説明書付き', r'冊子付き', r'ガチャガチャ', r'ガシャポン', r'カプセルトイ'
     ]
     for pat in noise_patterns:
         cleaned = re.sub(pat, ' ', cleaned, flags=re.IGNORECASE)
-        
-    cleaned = re.sub(r'[＼／★◆■●▼▲〜～!！?？|｜:：;；+＋_＿]+', ' ', cleaned)
-    
-    # 一般的な宣伝・検索用キーワードの除外
-    banned_words = {
-        "メンズ", "男性", "男", "用", "向け", "おすすめ", "人気", "スキンケア", "コスメ",
-        "セット", "対策", "予防", "ケア", "グッズ", "アイテム", "市販", "ランキング",
-        "メール便", "定形外", "ネコポス", "小型宅配便", "宅配便", "あす楽対応", "ゴルフ",
-        "用に", "水に強い", "自然な肌色", "テカリ防止", "日焼止めクリーム", "日焼け止め"
-    }
-    
-    words = []
-    for w in cleaned.split():
-        w_clean = w.strip()
-        if len(w_clean) <= 1:
-            continue
-        if w_clean in banned_words:
-            continue
-        # 数字＋単位（100g, 150ml, 30gなど）や型番（TLU-001など）を除外
-        if re.match(r'^[0-9]+(?:g|ml|mL|本|個|枚|回分|点|点セット)$', w_clean, re.IGNORECASE):
-            continue
-        if re.match(r'^[A-Z0-9\-]{4,}$', w_clean):
-            continue
-        words.append(w_clean)
-        
-    # ブランド名＋商品名のスッキリした組み合わせを構成
-    res = " ".join(words[:4]).strip()
-    if len(res) > 22:
-        res = res[:22].strip()
-    return res if res else "注目ケアアイテム"
+
+    cleaned = re.sub(r'[＼／★☆◆◇■□●▼▲〜～!！?？|｜:：;；+＋_＿]+', ' ', cleaned)
+    cleaned = re.sub(r'\s+', ' ', cleaned).strip()
+
+    words = [w for w in cleaned.split() if len(w) > 0 and not re.match(r'^[A-Z0-9\-]{6,}$', w)]
+    res = " ".join(words[:6]).strip()
+    if len(res) > 32:
+        res = res[:32].strip()
+    return res if res else "カプセルトイ全種コンプセット"
 
 
 
@@ -301,43 +281,48 @@ def fetch_rakuten_item():
         raise ValueError("RAKUTEN_APP_ID and RAKUTEN_ACCESS_KEY must be set in environment variables.")
 
     keywords_pool = [
-        "3Dプリンター PLAフィラメント シルク 高光沢",
-        "3Dプリンター PETGフィラメント 耐候性 耐熱",
-        "3Dプリンター 高速印刷 PLA+ ハイフロー",
-        "3Dプリンター ノズル 硬化鋼 高耐久",
-        "3Dプリンター PEIシート マグネットビルドプレート",
-        "3Dプリンター フィラメント乾燥機 ドライボックス",
-        "3Dプリンター 光造形 UVレジン 水洗いレジン",
-        "3Dプリンター デュアルギア エクストルーダー",
-        "3Dプリンター カーボンファイバー PLA-CF",
-        "3Dプリンター 木質フィラメント ウッド調",
-        "3Dプリンター TPU 弾性 フレキシブルフィラメント",
-        "3Dプリンター レベリングセンサー 高精度",
-        "3Dプリンター フィラメントスプールホルダー ベアリング",
-        "3Dプリンター エンクロージャー 防音 保温",
-        "3Dプリンター ホットエンド オールメタル",
-        "3Dプリンター サポート材 PVA 水溶性",
-        "3Dプリンター ノズル清掃 ニードル ピンセット",
-        "3Dプリンター フィラメントカッター",
-        "3Dプリンター ABSフィラメント 高強度",
-        "3Dプリンター ASAフィラメント UV耐性",
-        "3Dプリンター マットPLA 無光沢 高質感",
-        "3Dプリンター グラデーション レインボーフィラメント",
-        "3Dプリンター 暗光蓄光 夜光フィラメント グロー",
-        "3Dプリンター レジン洗浄硬化機",
-        "3Dプリンター メンテナンス シリコングリス オイル",
-        "3Dプリンター 3Dスキャナー ハンドヘルド",
-        "3Dプリンター タイミングベルト 補修パーツ",
-        "3Dプリンター ステッピングモーター 防振ダンパー",
-        "3Dプリンター リモート管理カメラ スマホ監視",
-        "3Dプリンター 造形物 面取り バリ取りツール"
+        "ガチャガチャ 全種セット ちいかわ",
+        "ガチャ コンプリートセット サンリオ",
+        "カプセルトイ 全種セット ポケモン",
+        "リーメント ぷちサンプル BOX 全種",
+        "バンダイ まちぼうけ 全種セット",
+        "めじるしアクセサリー 全種 コンプリート",
+        "ならぶんです 全種セット ガチャ",
+        "肩ズンFig 全種 コンプリートセット",
+        "純喫茶 ミニチュア ガチャ 全種セット",
+        "パンどろぼう ガチャ 全種 コンプリート",
+        "おぱんちゅうさぎ ガチャ 全種セット",
+        "たまごっち ガチャ 全種 コンプリート",
+        "mofusand モフサンド ガチャ 全種セット",
+        "星のカービィ ガチャ 全種 コンプリート",
+        "ピクミン 食玩 BOX 未開封",
+        "バンダイ 食玩 ウエハース BOX 20個",
+        "バンダイ フレンズ ソフビ 食玩 BOX",
+        "ケンエレファント ミニチュア 全種セット",
+        "トイズスピリッツ ミニチュア 全種セット",
+        "いきもの大図鑑 ガチャ コンプリート",
+        "おねむたん ガチャ 全種セット",
+        "すわらせ隊 ガチャ 全種 コンプリート",
+        "サンリオ リーメント BOX 全種",
+        "ちいかわ 食玩 BOX セット",
+        "スヌーピー リーメント BOX 全種",
+        "クレヨンしんちゃん ガチャ 全種セット",
+        "ドラえもん ガチャ 全種 コンプリート",
+        "企業コラボ ミニチュア ガチャ 全種セット",
+        "フラットガシャポン 全種 コンプリート",
+        "ガシャポン クエスト リンクトラベラーズ 全種",
+        "ワンピース ワンピの実 全種セット",
+        "ハイキュー ガチャ 全種 コンプリート",
+        "ブルーロック ガチャ 全種セット",
+        "呪術廻戦 ガチャ 全種 コンプリート",
+        "名探偵コナン ガチャ 全種セット",
+        "すみっコぐらし リーメント BOX 全種"
     ]
 
     posted_cache = load_posted_cache()
     past_titles = load_posted_titles()
-    recent_kw = load_recent_themes(limit=15)
+    recent_kw = load_recent_themes(limit=18)
 
-    # 直近選ばれたキーワードを優先度下げて並べ替え（シャッフル巡回）
     candidate_kws = [k for k in keywords_pool if k not in recent_kw]
     random.shuffle(candidate_kws)
     fallback_kws = [k for k in keywords_pool if k in recent_kw]
@@ -345,16 +330,26 @@ def fetch_rakuten_item():
     search_queue = candidate_kws + fallback_kws
 
     url = "https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260401"
+    sort_options = ["standard", "-updateTimestamp", "-reviewCount"]
 
-    # キーワードを順番に試し、未投稿かつ非重複の商品が見つかるまで粘り強く探索（最大10キーワード巡回）
+    ng_words = [
+        "リサイクル券", "回収", "利用券", "チケット", "処分", "修理", "中古", "訳あり",
+        "単品", "バラ売り", "空カプセル", "ガチャ本体", "マシン本体", "台紙のみ", "収納ケースのみ"
+    ]
+    comp_indicators = ["全", "種", "コンプ", "セット", "BOX", "ボックス", "個入", "パック"]
+
     for kw_idx, keyword in enumerate(search_queue[:10]):
-        print(f"[Attempt {kw_idx+1}/10] Searching Rakuten for keyword: '{keyword}'...")
+        search_page = random.randint(1, 5)
+        search_sort = random.choice(sort_options)
+        print(f"[Attempt {kw_idx+1}/10] Searching Rakuten for keyword: '{keyword}' (page={search_page})...")
         params = {
             "applicationId": app_id,
             "accessKey": access_key,
             "keyword": keyword,
             "format": "json",
-            "hits": 30
+            "hits": 30,
+            "page": search_page,
+            "sort": search_sort
         }
         if affiliate_id:
             params["affiliateId"] = affiliate_id
@@ -363,22 +358,24 @@ def fetch_rakuten_item():
             response = requests.get(url, params=params, timeout=20)
             data = response.json() if response.status_code == 200 else {}
             items = data.get("Items", [])
-            
-            # 0件の場合はキーワード単語を分解して広域検索
-            if not items and len(keyword.split()) > 1:
-                params["keyword"] = keyword.split()[0]
-                resp2 = requests.get(url, params=params, timeout=20)
-                items = resp2.json().get("Items", []) if resp2.status_code == 200 else []
+
+            if not items and search_page > 1:
+                params["page"] = 1
+                resp_p1 = requests.get(url, params=params, timeout=20)
+                items = resp_p1.json().get("Items", []) if resp_p1.status_code == 200 else []
 
             if not items:
                 continue
 
-            # 1. 理想パターン：過去タイトルとも被らず、未投稿の商品
+            # 1. 理想パターン：コンプ/BOX系かつ単価900円以上、過去タイトルとも被らず未投稿
             for item_wrapper in items:
                 item = item_wrapper.get("Item", {})
                 item_code = item.get("itemCode")
                 name = item.get("itemName", "")
-                if any(ng in name for ng in ["リサイクル券", "回収", "利用券", "チケット", "処分", "修理", "中古", "訳あり"]):
+                price_val = int(item.get("itemPrice") or 0)
+                if any(ng in name for ng in ng_words):
+                    continue
+                if price_val < 900 or not any(ci in name for ci in comp_indicators):
                     continue
                 if not item_code or item_code in posted_cache:
                     continue
@@ -395,50 +392,55 @@ def fetch_rakuten_item():
                     continue
 
                 save_recent_theme(keyword)
-                print(f"Found ideal unposted & non-duplicate item: {clean_name[:25]}")
+                print(f"Found ideal unposted & non-duplicate item: {clean_name[:28]}")
                 return item
 
-            # 2. セカンド候補：過去タイトルとは多少語句がかすっても、itemCode未投稿の商品（更新を止めないための安全弁）
+            # 2. セカンド候補：itemCode未投稿のコンプ/BOX商品
             for item_wrapper in items:
                 item = item_wrapper.get("Item", {})
                 item_code = item.get("itemCode")
                 name = item.get("itemName", "")
-                if any(ng in name for ng in ["リサイクル券", "回収", "利用券", "チケット", "処分", "修理", "中古", "訳あり"]):
+                price_val = int(item.get("itemPrice") or 0)
+                if any(ng in name for ng in ng_words):
                     continue
-                if item_code and item_code not in posted_cache:
+                if price_val >= 800 and item_code and item_code not in posted_cache:
                     save_recent_theme(keyword)
                     clean_name = clean_rakuten_item_name(name)
-                    print(f"Found unposted item (fallback): {clean_name[:25]}")
+                    print(f"Found unposted item (fallback): {clean_name[:28]}")
                     return item
 
         except Exception as err:
             print(f"Error fetching for keyword '{keyword}': {err}")
             continue
 
-    # 万が一上記全10キーワードでも全て投稿済みだった場合、キーワード指定なし・広域検索で未投稿品を確実に見つける
-    print("[FALLBACK] All 10 keywords exhausted. Performing broad open search to ensure continuous posting...")
-    broad_kws = ["人気", "注目", "ランキング", "便利", "新作"]
+    print("[FALLBACK] All 10 keywords exhausted. Performing deep broad search...")
+    broad_kws = ["ガチャ 全種セット", "カプセルトイ コンプリート", "食玩 BOX 未開封", "リーメント BOX"]
     for b_kw in broad_kws:
-        params = {
-            "applicationId": app_id,
-            "accessKey": access_key,
-            "keyword": f"3Dプリンター {b_kw}",
-            "format": "json",
-            "hits": 30
-        }
-        if affiliate_id:
-            params["affiliateId"] = affiliate_id
-        try:
-            r = requests.get(url, params=params, timeout=20)
-            items = r.json().get("Items", []) if r.status_code == 200 else []
-            for item_wrapper in items:
-                item = item_wrapper.get("Item", {})
-                code = item.get("itemCode")
-                if code and code not in posted_cache:
-                    print(f"Broad search found unposted item: {item.get('itemName', '')[:25]}")
-                    return item
-        except Exception:
-            pass
+        for b_page in random.sample(range(1, 20), 3):
+            params = {
+                "applicationId": app_id,
+                "accessKey": access_key,
+                "keyword": b_kw,
+                "format": "json",
+                "hits": 30,
+                "page": b_page
+            }
+            if affiliate_id:
+                params["affiliateId"] = affiliate_id
+            try:
+                r = requests.get(url, params=params, timeout=20)
+                items = r.json().get("Items", []) if r.status_code == 200 else []
+                for item_wrapper in items:
+                    item = item_wrapper.get("Item", {})
+                    code = item.get("itemCode")
+                    name = item.get("itemName", "")
+                    if any(ng in name for ng in ng_words):
+                        continue
+                    if code and code not in posted_cache:
+                        print(f"Broad search found unposted item: {name[:28]}")
+                        return item
+            except Exception:
+                pass
 
     raise RuntimeError("Could not find any unposted items across all keyword pools.")
 
@@ -468,65 +470,49 @@ def generate_article_with_llm(item):
     if not image_url:
         image_url = item.get("imageUrl", "")
 
-    buy_button_html = f'<div style="text-align: center; margin: 20px 0;"><a href="{url}" target="_blank" rel="noopener noreferrer" style="display:inline-block; padding: 14px 28px; background-color: #bf0000; color: #ffffff; font-weight: bold; font-size: 16px; border-radius: 8px; text-decoration: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">🛒 楽天市場で現在の在庫・最新価格・特典を確認</a></div>'
+    buy_button_html = f'<div style="text-align: center; margin: 24px 0;"><a href="{url}" target="_blank" rel="noopener noreferrer" style="display:inline-block; padding: 15px 30px; background: linear-gradient(135deg, #e60012 0%, #b8000e 100%); color: #ffffff; font-weight: bold; font-size: 16px; border-radius: 50px; text-decoration: none; box-shadow: 0 4px 12px rgba(230,0,18,0.25);">💊 楽天市場でフルコンプ在庫・予約状況を見る</a></div>'
 
     past_titles = load_posted_titles()[-50:]
     past_titles_str = "\n".join([f"- {t}" for t in past_titles]) if past_titles else "（過去の重複なし）"
 
     title_angles = [
-        "【本音・実用レビュー型】実際に日常で使って分かった真価や使い勝手をストレートに提示",
-        "【悩み解決・ビフォーアフター型】「〇〇で困っていた人に」など痛みの解消を前面に提示",
-        "【構造・こだわりスペック型】素材、機能、独自設計などのスペック価値にフォーカス",
-        "【生活シーン想起型】日常の特定のワンシーン（朝の準備、作業中、くつろぎ時間等）を切り取る",
-        "【差別化・選ばれる理由型】類似品と何が決定的に違うのか、独自の強みを明確にする"
+        "【ダブり沼回避・賢い大人買い視点】筐体で被り続けるストレスゼロで一発コンプできる爽快感を切り取る",
+        "【造形・ディテール惚れ視点】ミニチュアやフィギュアとしての作り込み・塗装・サイズ感の妙にフォーカス",
+        "【全種並べる壮観さ視点】1個ではなく全ラインナップをずらりと並べて飾ったときの世界観を描く",
+        "【完売前の確保・コレクター視点】街中で筐体が見つからない・売り切れる前に確実に押さえる価値を提示",
+        "【開封のワクワク感視点】届いたBOXやセットをひとつずつ開封して並べていく至福の時間を描く"
     ]
     chosen_angle = random.choice(title_angles)
 
-    prompt = f"""以下は楽天市場から厳選した3Dプリンター・高品質フィラメント・3Dプリント周辺機器・パーツのアイテムデータです。
-Google検索・読者双方から最高品質の一次情報レビューとして高く評価されるよう、独自性と専門性に溢れる独立したブログ記事（タイトル＋完全HTML本文）を執筆してください。
+    prompt = f"""以下は楽天市場で見つけた「ガチャガチャ（カプセルトイ）・食玩・ミニチュアフィギュアの全種コンプリートセット／BOX」の商品データです。
+コレクターやファンが読んで思わずワクワクし、「回してダブるよりセットで迎えたい！」と感じる自然で熱量のある独立ブログ記事（タイトル＋完全HTML本文）を執筆してください。
 
 【商品データ】:
-- 商品名（整形済み）: {title}
-- 元の商品名情報: {raw_title[:150]}
-- 参考価格: {price}円
-- 商品説明概要: {caption[:350]}
+- 整形済み商品名: {title}
+- 元の商品名情報: {raw_title[:160]}
+- 商品説明・ラインナップ情報: {caption[:450]}
 - 商品画像URL: {image_url}
 - アフィリエイトURL: {url}
 
-【今回のタイトル推奨切り口】: {chosen_angle}
+【今回の切り口】: {chosen_angle}
 
-【過去に投稿した直近のタイトル一覧（これらと構文・出だし・キーワードの並びが酷似するものは【絶対禁止】）】:
+【直近の過去タイトル（これらと似た構文・同じ出だしは絶対禁止）】:
 {past_titles_str}
 
-【絶対厳守の独自性・品質要件】:
+【執筆ルール（AI臭さの完全排除・独自性厳守）】:
 1. タイトル（title）:
-   - 30〜42文字程度。過去タイトルと絶対に被らない、商品固有の魅力を引き出したオリジナルタイトル。
-   - 「鏡を見る〜」「失敗しない〜」「徹底解説」「完全ガイド」「注目のアイテム」「おすすめ」などの安易な陳腐フレーズは完全使用禁止。
-   - 商品名の単なる羅列やコピペは禁止。読者の好奇心や購入意欲を刺激する言葉を選ぶこと。
+   - 28〜42文字程度。毎回まったく違うリズム・言葉選びで、この商品ならではの魅力を切り取ること。
+   - 「いかがでしたでしょうか」「徹底解説」「完全ガイド」「注目のアイテム」「おすすめ」「失敗しない」等のAIっぽい定型句は一切禁止。
 2. 本文HTML（html）:
    - 全体を `<div class="article-content" style="line-height: 1.85; color: #2d3748; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">` で囲む。
-   - 導入部:
-     - 読者が日常で直面する疑問や関心に寄り添い、なぜ今この商品が選ばれているのか、背景や魅力を300文字程度で自然に導入。
-     - 「いかがでしたでしょうか」などの定型文は使わない。
-   - 商品画像表示: {f'<div style="text-align: center; margin: 24px 0;"><img src="{image_url}" alt="{title}" style="max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);"></div>' if image_url else ""}
-   - 本文セクション:
-     - 単なるスペック紹介ではなく、実際の使い心地、他と差がつくこだわり設計、手にしたときのリアルな感覚を具体的に描写。
-     - 適宜 `<h3>` 小見出しを用いて読みやすく構造化。
-   - 魅力の多面的解説（反論・買わない理由の先回り解消）:
-     - 読者が購入をためらう潜在的な10個の理由（価格への躊躇、サイズ・置き場所、扱いやすさ、手入れや耐久性、類似品との違い、今買う必然性、失敗への不安など）を先回りして想定すること。
-     - ただし【重要】記事内に「買わない理由」「デメリット10選」などのネガティブな直接表現は【一切使用禁止】。
-     - あくまで「使いやすさの工夫」「長く愛用できる信頼性」「今選ぶべき確かなメリット」として美しく昇華し、読者の懸念を自然に氷解させて背中を押す上品なセールス文章にすること。
-     - 安心して選べる理由や注目ポイントを前向きな視点で3〜4項目、`<ul>` と `<li>` で箇条書き。
-   - 【★アプリ再検索・離脱防止のリンク誘導ルール（最重要）】:
-     - 読者が「あとでアプリで検索しよう」と離脱するスキを与えないため、フル商品名や確定価格（〇〇円）、セール値引き額・特典内容を本文内で全て書ききってネタバレさせることは厳禁。型番・品番・シリーズ名の記載はOK。
-     - 本文では製品の圧倒的魅力と使う感動のみを伝え、「現在の在庫状況・最新のリアルタイム価格・限定特典やクーポンの有無はリンク先で確認」という確認理由を残してリンク先へ誘導すること。
-   - 購入ボタンHTML: {buy_button_html}
-   - まとめセクション:
-     - どんな人におすすめできるかを端的に総括し、前向きな後押しをして結ぶ。
-3. 他社EC（Amazon, Yahoo等）の名称やリンクは一切含めないこと。
+   - 書き出しから自然な語り口で入り、「街のガチャコーナーを探し回っても見つからない」「お目当てが出るまで回したら同じものばかり3連発…」といったカプセルトイあるあるや、作品・シリーズへの愛着から自然に話を広げること。
+   - 商品画像表示: {f'<div style="text-align: center; margin: 24px 0;"><img src="{image_url}" alt="{title}" style="max-width: 100%; height: auto; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,0.08);"></div>' if image_url else ""}
+   - 商品説明（ラインナップ情報や仕様）から読み取れる具体的なモチーフ・キャラクター・造形のポイントを掘り下げ、全種並べてデスクや棚に飾ったときの楽しさをリアルに描写する。適宜 `<h3>` 小見出しや `<ul><li>` を使うが、毎回同じ見出し構成の使い回しはしないこと。
+   - 確定価格（〇〇円）を本文で言い切らず、「現在の在庫状況や予約枠、送料・ポイント還元を含めた最新条件はショップページでチェックしてみてください」と自然にボタンへ繋ぐこと。
+   - 購入ボタンHTMLを記事中盤または終盤に必ず1〜2回そのまま挿入: {buy_button_html}
+3. AmazonやYahoo等の他社EC名は出さないこと。
 
-【出力形式】:
-以下のJSONフォーマットのみを出力してください（Markdownコードブロックで囲むこと）:
+【出力形式（JSONのみ）】:
 ```json
 {{
     "title": "生成したオリジナルタイトル",
@@ -535,32 +521,33 @@ Google検索・読者双方から最高品質の一次情報レビューとし�
 ```
 """
     system_message = (
-        "あなたは3Dプリンターの造形技術とマテリアル特性に精通した専門エンジニア兼ハードウェアレビュアーであり、購買心理を熟知したトップセールスライターです。精密な検証視点と実用性を重視した記事を執筆します。"
-        "\n【重要：購買心理の先回りセールスライティング】\n顧客がこの商品を買わない10の理由（価格への躊躇、置き場所やサイズ、扱いやすさ、手入れや耐久性、類似品との違い、今買う必然性、失敗への不安など）を裏で徹底的に想定してください。\nそして、その買わない理由をあらかじめ解消・払拭し、背中をそっと押す魅力的なベネフィットや安心材料をレビュー本文にさりげなく自然に入れ込んでください。\n※【厳禁ルール】：記事本文中に『買わない理由』『デメリット』『懸念点』などのネガティブな直接的表現は絶対に表記しないでください。あくまで魅力や納得感を伝える美しい文章の中で、読者の不安を先回りして自然に氷解させること。"
+        "あなたはカプセルトイ・食玩・ミニチュアを心から愛するコレクターブロガーです。"
+        "AI特有の堅苦しい説明調やテンプレ構文を一切捨て、自分の言葉で楽しそうに語りかける、毎回独立した読み応えのある記事を書きます。"
     )
 
-
-    # 1. Gemini API（最優先）
+    # 1. Gemini API（最新対応モデルをローテーション）
     gemini_key = os.environ.get("GEMINI_API_KEY")
     if gemini_key:
         models = [
             "gemini-2.5-flash",
+            "gemini-2.0-flash",
+            "gemini-2.5-flash-lite",
+            "gemini-2.0-flash-lite",
             "gemini-3.1-flash-lite",
             "gemini-3.5-flash",
-            "gemini-3.5-flash-lite",
             "gemini-3.6-flash",
             "gemini-3.7-flash",
-            "gemini-3.8-flash",
-            "gemini-3-flash-preview",
-            "gemini-3.1-pro-preview",
-            "gemini-flash-latest"
+            "gemini-2.5-pro",
+            "gemini-3-flash",
+            "gemini-3.1-pro"
         ]
+        random.shuffle(models)
         for model_name in models:
             try:
                 url_api = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={gemini_key}"
                 payload = {
                     "contents": [{"parts": [{"text": f"{system_message}\n\n{prompt}"}]}],
-                    "generationConfig": {"temperature": 0.8, "maxOutputTokens": 2048}
+                    "generationConfig": {"temperature": 0.85, "maxOutputTokens": 2400}
                 }
                 if any(v in model_name for v in ["2.5", "3.", "3-"]):
                     payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
@@ -573,38 +560,40 @@ Google検索・読者双方から最高品質の一次情報レビューとし�
                     if "```json" in text: text = text.split("```json", 1)[1].split("```")[0].strip()
                     elif "```" in text: text = text.split("```", 1)[1].split("```")[0].strip()
                     parsed = json.loads(text)
-                    parsed["html"] = sanitize_llm_output(parsed["html"], url)
-                    print(f"Successfully generated article via Gemini API ({model_name}).")
-                    return parsed
+                    if parsed.get("title") and parsed.get("html"):
+                        parsed["html"] = sanitize_llm_output(parsed["html"], url)
+                        print(f"Successfully generated article via Gemini API ({model_name}).")
+                        return parsed
                 else:
                     print(f"Gemini API ({model_name}) returned {res.status_code}: {res.text[:100]}")
             except Exception as e:
                 print(f"Gemini API ({model_name}) article error: {e}")
 
-    # 2. GitHub Models API
-    github_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if github_token:
-        for model_name in ["openai/gpt-4o-mini", "openai/gpt-4.1-mini", "openai/gpt-4o"]:
-            try:
-                headers = {"Authorization": f"Bearer {github_token}", "Content-Type": "application/json"}
-                payload = {
-                    "model": model_name,
-                    "messages": [
-                        {"role": "system", "content": system_message},
-                        {"role": "user", "content": prompt}
-                    ],
-                    "temperature": 0.7
-                }
-                res = requests.post("https://models.github.ai/inference/chat/completions", headers=headers, json=payload, timeout=25)
-                if res.status_code == 200:
-                    text = res.json()["choices"][0]["message"]["content"].strip()
-                    if "```json" in text: text = text.split("```json", 1)[1].split("```")[0].strip()
-                    elif "```" in text: text = text.split("```", 1)[1].split("```")[0].strip()
-                    parsed = json.loads(text)
-                    parsed["html"] = sanitize_llm_output(parsed["html"], url)
-                    return parsed
-            except Exception as e:
-                print(f"GitHub Models API ({model_name}) article error: {e}")
+    # 2. Pollinations AI（キー不要・書き下ろし生成バックアップ）
+    try:
+        res = requests.post(
+            "https://text.pollinations.ai/",
+            json={
+                "model": "openai",
+                "messages": [
+                    {"role": "system", "content": system_message},
+                    {"role": "user", "content": prompt}
+                ],
+                "temperature": 0.85
+            },
+            timeout=45
+        )
+        if res.status_code == 200 and len(res.text.strip()) > 100:
+            text = res.text.strip()
+            if "```json" in text: text = text.split("```json", 1)[1].split("```")[0].strip()
+            elif "```" in text: text = text.split("```", 1)[1].split("```")[0].strip()
+            parsed = json.loads(text)
+            if parsed.get("title") and parsed.get("html"):
+                parsed["html"] = sanitize_llm_output(parsed["html"], url)
+                print("Successfully generated article via Pollinations AI.")
+                return parsed
+    except Exception as e:
+        print(f"Pollinations AI article error: {e}")
 
     # 3. Groq API
     groq_key = os.environ.get("GROQ_API_KEY")
@@ -630,28 +619,7 @@ Google検索・読者双方から最高品質の一次情報レビューとし�
             except Exception as e:
                 print(f"Groq API ({model_name}) article error: {e}")
 
-    print("WARNING: All LLM generation attempts failed. Generating dynamic item-aware article.")
-    clean_title = title.replace("【", "").replace("】", "")[:35]
-    price_str = f"（価格: {price}円）" if price else ""
-    
-    fallback_html = f"""<div class="premium-squishy-article">
-    <div class="premium-content-body">
-        <h2>【おすすめ】{title[:35]}</h2>
-        <p>3Dプリンター活用やものづくりに欠かせない注目のアイテム「<b>{title}</b>」をご紹介します。</p>
-        <p>高い品質と扱いやすさを兼ね備え、安定したプリント精度を実現する人気のフィラメント・アクセサリーです。</p>
-        <ul class="premium-points-list">
-            <li><b>高い成形精度</b>：ブレのない安定した押出で仕上がりが美しい！</li>
-            <li><b>優れた耐久性</b>：実用パーツから造形モデルまで幅広く活躍！</li>
-            <li><b>コストパフォーマンス</b>：高品質でありながら導入しやすい価格設定！</li>
-        </ul>
-        {"<img src='" + image_url + "' alt='" + title + "' style='max-width: 100%; height: auto;'><br>" if image_url else ""}
-        <br><a href="https://room.rakuten.co.jp/jack555/items" target="_blank">✅ 私の楽天ROOMはこちら</a>
-    </div>
-</div>"""
-    return {
-        "title": f"【注目アイテム】{title[:25]}",
-        "html": fallback_html
-    }
+    raise RuntimeError("All LLM providers failed to generate a fresh unique article; aborting rather than posting a template.")
 
 def proofread_and_optimize_blogger_article(title, html_content):
     """誤字脱字最終チェックとSEO, AI-SEO, GEO的な修正ブラッシュアップ工程"""
@@ -1186,33 +1154,29 @@ def generate_room_comment_with_llm(item):
             except Exception as e:
                 print(f"OpenRouter ({model_name}) error: {e}")
 
-    # 4. GitHub Models API
-    gh_token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if gh_token:
-        for model_name in ["openai/gpt-4o-mini", "openai/gpt-4.1-mini", "openai/gpt-4o"]:
-            try:
-                headers = {"Authorization": f"Bearer {gh_token}", "Content-Type": "application/json"}
-                payload = {
-                    "model": model_name,
-                    "messages": [{"role": "system", "content": system_message}, {"role": "user", "content": prompt}],
-                    "temperature": 0.85,
-                    "max_tokens": 200
-                }
-                res = requests.post("https://models.github.ai/inference/chat/completions", headers=headers, json=payload, timeout=20)
-                if res.status_code == 200:
-                    text = clean_text(res.json()["choices"][0]["message"]["content"])
-                    if len(text) >= 15:
-                        print(f"Successfully generated ROOM comment via GitHub Models API ({model_name}).")
-                        return text
-            except Exception as e:
-                print(f"GitHub Models API ({model_name}) error: {e}")
+    # 4. Pollinations AI（キー不要・書き下ろしバックアップ）
+    try:
+        res = requests.post(
+            "https://text.pollinations.ai/",
+            json={
+                "model": "openai-fast",
+                "messages": [{"role": "system", "content": system_message}, {"role": "user", "content": prompt}],
+                "temperature": 0.85
+            },
+            timeout=25
+        )
+        if res.status_code == 200:
+            text = clean_text(res.text)
+            if 15 <= len(text) <= 220:
+                print("Successfully generated ROOM comment via Pollinations AI.")
+                return text
+    except Exception as e:
+        print(f"Pollinations AI ROOM error: {e}")
 
-    # Fallback: APIが全滅した時でも魅力的で短いキャッチコピー（1〜3行）
     short_hooks = [
-        "これひとつでお部屋や日常の気分が一気に上がる…！✨\n実用性もデザインも満点な注目アイテムです💫\n#おすすめ #楽天市場",
-        "持っているだけで気分が高まる可愛さと機能性🤍\n自分へのご褒美やギフトにも間違いなく喜ばれます🎁\n#お気に入り #楽天市場",
-        "日常がちょっと特別になる、大満足のクオリティ✨\n見つけたら即買いレベルの可愛さ＆使い勝手です！\n#買ってよかった #楽天市場",
-        "この佇まい、控えめに言っても最高すぎませんか…？🤍\n日々の暮らしをワンランク格上げしてくれる逸品です。\n#暮らしを楽しむ #楽天市場"
+        f"ダブり沼を回避して一発フルコンプできる幸福感…！✨\n全種ずらっと並べて飾ったときの可愛さが破壊的です💫\n#ガチャガチャ #カプセルトイ #楽天市場",
+        f"街中で探し回らなくても全ラインナップが確実に揃う🤍\n造形クオリティ高すぎて箱買い・コンプ買い大正解です✨\n#フルコンプ #食玩 #楽天市場",
+        f"全種類コンプで並べたときの世界観がたまらない…！🎯\n売り切れる前に押さえておきたい注目セットです💫\n#ガチャ活 #ミニチュア #楽天市場"
     ]
     return random.choice(short_hooks)
 
