@@ -19,3 +19,4 @@ auc-treasuremarket:10053610
 spjstore:10000339
 spjstore:10000579
 jugem2020:10003702
+mamamedic:10052510
