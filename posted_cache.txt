@@ -20,3 +20,4 @@ spjstore:10000339
 spjstore:10000579
 jugem2020:10003702
 mamamedic:10052510
+auc-yuyou:10216600
