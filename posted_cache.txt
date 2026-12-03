@@ -16,3 +16,4 @@ auc-ookawaya:10090543
 zaccama:10002323
 auc-treasuremarket:10051377
 auc-treasuremarket:10053610
+spjstore:10000339
