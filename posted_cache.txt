@@ -32,3 +32,4 @@ kawabecompany:10000170
 auc-treasuremarket:10037060
 suns-online-store:10001752
 hobbyzakka-cha3:10008996
+yousay-do:10094848
