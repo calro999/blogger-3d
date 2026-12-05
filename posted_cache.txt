@@ -40,3 +40,4 @@ wonder-depo:11005219
 auc-treasuremarket:10051635
 one-derfulshop:10082130
 spjstore:10000578
+zaccama:10002315
