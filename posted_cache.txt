@@ -42,3 +42,4 @@ one-derfulshop:10082130
 spjstore:10000578
 zaccama:10002315
 spjstore:10000389
+auc-yuyou:10208927
