@@ -48,3 +48,4 @@ geexcollection:10005376
 auc-treasuremarket:10047295
 auc-treasuremarket:10054542
 kawabecompany:10000421
+akism-shop:10024935
