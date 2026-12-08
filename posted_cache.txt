@@ -67,3 +67,4 @@ sendaihawks:10006809
 spjstore:10000601
 toytoifactory:10027698
 kawabecompany:10000514
+auc-treasuremarket:10054925
