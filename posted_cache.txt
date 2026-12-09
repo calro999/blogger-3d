@@ -72,3 +72,4 @@ aromacoffee:10056458
 spjstore:10000454
 auc-treasuremarket:10055861
 zaccama:10002319
+kukuna-online:10000729
