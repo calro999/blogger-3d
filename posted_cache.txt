@@ -106,3 +106,4 @@ sanyodo-shop:10047576
 geexcollection:10005284
 spjstore:10000602
 tenten-store:10027987
+zaccama:10002892
