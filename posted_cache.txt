@@ -104,3 +104,4 @@ zaccama:10002480
 auc-yuyou:10194731
 sanyodo-shop:10047576
 geexcollection:10005284
+spjstore:10000602
