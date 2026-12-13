@@ -111,3 +111,4 @@ united-shop01:11137915
 suns-online-store:10003296
 sendaihawks:10006361
 spjstore:10000543
+auc-treasuremarket:10055372
