@@ -125,3 +125,4 @@ auc-treasuremarket:10054326
 auc-treasuremarket:10053907
 noris-collection:10009061
 tsukasa-shop:10074281
+manianomori:10001275
