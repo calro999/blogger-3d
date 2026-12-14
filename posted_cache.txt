@@ -118,3 +118,4 @@ jugem2020:10003278
 kawabecompany:10000122
 auc-treasuremarket:10049145
 kukuna-online:10000582
+kukuna-online:10000822
