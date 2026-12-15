@@ -131,3 +131,4 @@ auc-treasuremarket:10034704
 spjstore:10000599
 diomart:10092113
 auc-treasuremarket:10055953
+jugem2020:10003084
