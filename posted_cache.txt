@@ -128,3 +128,4 @@ tsukasa-shop:10074281
 manianomori:10001275
 geexcollection:10005136
 auc-treasuremarket:10034704
+spjstore:10000599
