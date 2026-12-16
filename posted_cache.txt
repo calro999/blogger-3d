@@ -135,3 +135,4 @@ jugem2020:10003084
 multibox:10192189
 outletplaza:11428754
 auc-treasuremarket:10035630
+ssstore:10000365
