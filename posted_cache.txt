@@ -137,3 +137,4 @@ outletplaza:11428754
 auc-treasuremarket:10035630
 ssstore:10000365
 kukuna-online:10000732
+auc-ookawaya:10102603
