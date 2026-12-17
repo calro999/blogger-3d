@@ -149,3 +149,4 @@ auc-treasuremarket:10034540
 spjstore:10000427
 jugem2020:10003396
 rainbow-arch:10124680
+auc-yuyou:10142695
