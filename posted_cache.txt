@@ -162,3 +162,4 @@ auc-treasuremarket:10033819
 spjstore:10000568
 jugem2020:10003071
 comi-choku:11302033
+kawabecompany:10000406
