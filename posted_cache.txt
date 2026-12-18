@@ -163,3 +163,4 @@ spjstore:10000568
 jugem2020:10003071
 comi-choku:11302033
 kawabecompany:10000406
+shopflora:10025779
