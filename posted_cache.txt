@@ -177,3 +177,4 @@ auc-toysanta:10389589
 saitamatoy:10021835
 es-toys:12203604
 suns-online-store:10001993
+kawabecompany:10000190
