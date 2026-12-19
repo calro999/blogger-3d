@@ -171,3 +171,4 @@ ssstore:10000222
 kukuna-online:10001081
 auc-yuyou:10200647
 auc-treasuremarket:10036395
+auc-yuyou:10140605
