@@ -202,3 +202,4 @@ auc-fukumishouji:10029533
 zaccama:10002699
 kobido:10008286
 anicharaya:10323726
+auc-yuyou:10209017
