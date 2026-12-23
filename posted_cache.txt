@@ -217,3 +217,4 @@ auc-treasuremarket:10055522
 spjstore:10000718
 auc-treasuremarket:10049433
 auc-treasuremarket:10055331
+auc-yuyou:10217301
