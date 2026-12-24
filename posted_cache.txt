@@ -229,3 +229,4 @@ auc-treasuremarket:10053185
 zaccama:10003168
 kukuna-online:10000787
 zaccama:10002718
+jugem2020:10003612
