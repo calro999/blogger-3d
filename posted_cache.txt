@@ -318,3 +318,4 @@ jugem2020:10003492
 saitamatoy:10022703
 ssstore:10000392
 anicharaya:10318198
+kukuna-online:10001013
